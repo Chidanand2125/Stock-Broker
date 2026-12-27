@@ -1,0 +1,18 @@
+{
+  "name": "venturebridge-investor-platform",
+  "version": "1.0.0",
+  "description": "VentureBridge — Private marketing network connecting investors, entrepreneurs, bankers, and business advisors with two-sided monetization and Firebase readiness.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/core.test.js"
+  },
+  "keywords": [
+    "investors",
+    "entrepreneurs",
+    "firebase",
+    "venture-capital",
+    "fintech"
+  ],
+  "license": "MIT"
+}

@@ -1,0 +1,92 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // User profiles
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId);
+      allow delete: if false;
+    }
+
+    // Business Ideas (Entrepreneurs post)
+    match /ideas/{ideaId} {
+      allow read: if true;
+      allow create: if isSignedIn() && (userRole() == 'business' || userRole() == 'admin');
+      allow update, delete: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+    }
+
+    // Investor Proposals (Investors post)
+    match /investorProposals/{proposalId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && (userRole() == 'investor' || userRole() == 'admin');
+      allow update, delete: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+    }
+
+    // Banker Loan Products
+    match /loans/{loanId} {
+      allow read: if true;
+      allow create: if isSignedIn() && (userRole() == 'banker' || userRole() == 'admin');
+      allow update, delete: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+    }
+
+    // Business Advisor Playbooks / Information
+    match /advisoryInfo/{infoId} {
+      allow read: if true;
+      allow create: if isSignedIn() && (userRole() == 'advisor' || userRole() == 'admin');
+      allow update, delete: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+    }
+
+    // Queries & Solutions
+    match /queries/{queryId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update: if isSignedIn() && (
+        resource.data.ownerId == request.auth.uid || userRole() == 'advisor'
+      );
+      allow delete: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+    }
+
+    // Private Investor Lounge Discussions
+    match /loungeThreads/{threadId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && (userRole() == 'investor' || userRole() == 'advisor');
+      allow update: if isSignedIn();
+      allow delete: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+    }
+
+    // Messages between connected users
+    match /messages/{threadId} {
+      allow read, write: if isSignedIn() && (
+        request.auth.uid in resource.data.participants ||
+        request.auth.uid in request.resource.data.participants
+      );
+    }
+
+    // Unlock records & billing transactions (append-only)
+    match /transactions/{txId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // Client audit logs (append-only)
+    match /logs/{logId} {
+      allow read: if isSignedIn() && userRole() == 'admin';
+      allow create: if true;
+      allow update, delete: if false;
+    }
+  }
+}
